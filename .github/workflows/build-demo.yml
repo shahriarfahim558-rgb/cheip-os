@@ -1,0 +1,35 @@
+name: Build web demo
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: wasm32-unknown-unknown
+      - name: Install wasm-bindgen-cli
+        run: |
+          curl -sL https://github.com/rustwasm/wasm-bindgen/releases/download/0.2.130/wasm-bindgen-0.2.130-x86_64-unknown-linux-musl.tar.gz -o wb.tar.gz
+          tar xzf wb.tar.gz
+          sudo mv wasm-bindgen-0.2.130-x86_64-unknown-linux-musl/wasm-bindgen /usr/local/bin/
+          wasm-bindgen --version
+      - name: Build demo
+        run: sh web-demo/build.sh
+      - name: Copy pkg next to site demo page
+        run: |
+          mkdir -p site/demo
+          cp -r web-demo/pkg site/demo/pkg
+      - name: Commit pkg folders
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git add -f web-demo/pkg site/demo/pkg
+          git commit -m "Build web demo pkg (WASM)"
+          git push
